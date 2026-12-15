@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: validate
+jobtrail:
+  security:
+    jwt-secret: "jobtrail-test-only-signing-key-for-mockmvc"
+    token-ttl: 1h
+  llm:
+    api-key: ""

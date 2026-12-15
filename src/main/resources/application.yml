@@ -1,0 +1,25 @@
+server:
+  port: ${PORT:8080}
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:jobtrail}}
+    username: ${DB_USER:jobtrail}
+    password: ${DB_PASSWORD:jobtrail}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+jobtrail:
+  security:
+    # HS256 key: must be at least 32 bytes. Override with JWT_SECRET outside local development.
+    jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-please-32b!}
+    token-ttl: 12h
+  llm:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${JOBTRAIL_LLM_MODEL:claude-sonnet-4-5}
+    base-url: https://api.anthropic.com

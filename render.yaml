@@ -1,0 +1,31 @@
+# Render Blueprint: one Docker web service (API + built frontend) and one Postgres database.
+# Deploy: push this repo to GitHub, then in Render choose New > Blueprint and select the repo.
+databases:
+  - name: jobtrail-db
+    databaseName: jobtrail
+    user: jobtrail
+    plan: free # check Render's current free-tier limits; upgrade for anything you want to keep
+
+services:
+  - type: web
+    name: jobtrail
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_HOST
+        fromDatabase: { name: jobtrail-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: jobtrail-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: jobtrail-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: jobtrail-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: jobtrail-db, property: password }
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false # prompted in the dashboard; leave empty to use the keyword-fallback parser
