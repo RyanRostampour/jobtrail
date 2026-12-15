@@ -1,81 +1,149 @@
 # JobTrail
 
-A job application tracker with an AI-assisted posting parser. Paste a job posting and JobTrail extracts the company, title, location and skills, so you can log it in one step.
+A job application tracker with an AI-assisted posting parser and a resume match score. Paste a job posting and JobTrail fills in the company, title, location and skills, shows how well the posting matches your resume, and files it on a kanban board.
 
-**Stack:** Java 21, Spring Boot 3, PostgreSQL, Flyway, Docker, GitHub Actions. LLM calls go to the Anthropic Messages API.
+**Live demo:** https://jobtrail-k3un.onrender.com
+*(Hosted on a free tier: the first request after a period of inactivity can take up to a minute while the service wakes up. Please don't enter real personal data.)*
 
-## Run it
+![JobTrail board](docs/screenshots/board.png)
 
-```bash
-docker compose up --build        # API on http://localhost:8080
-mvn test                         # tests use in-memory H2, no Docker needed
-mvn -Ppostgres verify            # also run PostgreSQL 16 integration tests with Docker
-```
+## Features
 
-Set `JWT_SECRET` (32+ characters) for anything beyond local development; docker compose requires it. Set `ANTHROPIC_API_KEY` to enable LLM parsing. Without it, the parser uses an offline heuristic fallback.
+- **Kanban board** by status (Wishlist, Applied, Screen, Interview, Offer, Rejected, Withdrawn). Drag a card, or use its status menu from the keyboard or a touch screen.
+- **Posting parser.** Paste a posting and get structured fields. It uses an LLM when an API key is configured and an offline keyword fallback otherwise, so parsing keeps working if the LLM is unavailable.
+- **Resume match score.** Save your resume once; each parsed posting shows the share of its skills your resume mentions, plus which skills matched and which are missing.
+- **Accounts and privacy.** Email and password sign-up with JWT sessions. Every user sees only their own data.
+- **Production basics:** versioned database migrations, input validation, RFC 7807 error responses, health checks, OpenAPI docs, CI, and a one-file deploy blueprint.
 
-- Swagger UI: http://localhost:8080/swagger-ui.html
-- Health: http://localhost:8080/actuator/health
+![Match score](docs/screenshots/match-score.png)
 
-## Frontend
+## Tech stack
 
-React + TypeScript (Vite) in `frontend/`: sign in or register, a kanban board by status (drag a card or use its status menu), and a paste-a-posting form that calls the parser.
-
-```bash
-cd frontend && npm install && npm run dev   # http://localhost:5173, proxies /api to :8080
-```
-
-Run `npm ci && npm run build && npm test` from `frontend/` to reproduce the frontend CI checks. The Vitest suite uses jsdom and mocked API responses, so it runs without Spring Boot.
-
-## API
-
-All `/api/**` routes except register and login need `Authorization: Bearer <token>`. Each user sees only their own applications; another user's id returns 404.
-
-| Method | Path | Purpose |
-|---|---|---|
-| POST | `/api/auth/register` | `{"email","password"}` (8-72 chars) → `{"token","tokenType"}` |
-| POST | `/api/auth/login` | Same body → token (401 on bad credentials) |
-| GET | `/api/applications?status=APPLIED&page=0&size=20` | List, filter, paginate |
-| POST | `/api/applications` | Create |
-| GET/PUT/DELETE | `/api/applications/{id}` | Read, update, delete |
-| POST | `/api/postings/parse` | `{"text": "..."}` → structured fields |
-| PUT/GET/DELETE | `/api/resume` | Save, read or delete your resume text (one per user) |
-| POST | `/api/postings/match` | `{"text": "..."}` → `{score, matched, missing}` against your saved resume (422 if none saved) |
-
-Errors use RFC 7807 problem details.
+| Layer | Technology |
+|---|---|
+| Backend | Java 21, Spring Boot 3 (Web, Data JPA, Validation, Security, Actuator) |
+| Auth | Spring Security OAuth2 resource server, HS256 JWT, BCrypt |
+| Database | PostgreSQL 16, Flyway migrations |
+| Frontend | React 18, TypeScript, Vite |
+| AI | Anthropic Messages API (optional) |
+| Testing | JUnit 5, MockMvc, Testcontainers (PostgreSQL), Vitest, Testing Library |
+| Delivery | Docker (multi-stage), GitHub Actions, Render Blueprint |
 
 ## Architecture
 
 ```
-Controller -> Service -> Repository -> PostgreSQL (schema via Flyway)
-Controller -> PostingParser  (interface)
-                 |- LlmPostingParser       (Anthropic API)
-                 '- HeuristicPostingParser (offline fallback, also used if the LLM call fails)
+Browser (React SPA, served by the same Spring Boot app)
+   |  /api/** with Authorization: Bearer <JWT>
+   v
+Controller -> Service -> Repository -> PostgreSQL (schema owned by Flyway)
+Controller -> PostingParser (interface)
+                 |- LlmPostingParser        Anthropic API
+                 '- HeuristicPostingParser  offline fallback, also used if the LLM call fails
+MatchCalculator: posting skills vs. saved resume text, computed on the server
 ```
 
-## Deploy (Render)
+In production a single Docker image serves both the API and the built frontend, so there is no CORS setup.
 
-`render.yaml` defines a Docker web service (the Dockerfile builds the frontend and bundles it into the Spring Boot jar, so one service serves both) and a Postgres database.
+## Quick start
+
+**Prerequisites:** Java 21, Maven, Node 22, Docker (for compose and the Postgres tests).
+
+```bash
+# API + PostgreSQL + built frontend on http://localhost:8080
+export JWT_SECRET="$(openssl rand -hex 32)"
+docker compose up --build
+```
+
+Frontend development with hot reload (proxies `/api` to port 8080):
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
+```
+
+- Swagger UI: http://localhost:8080/swagger-ui.html
+- Health: http://localhost:8080/actuator/health
+
+## Configuration
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `JWT_SECRET` | HS256 signing key, at least 32 bytes. **Set your own outside local development.** | dev-only value |
+| `ANTHROPIC_API_KEY` | Enables LLM parsing; leave empty to use the keyword fallback | empty |
+| `JOBTRAIL_LLM_MODEL` | Model used for parsing | see `application.yml` |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | PostgreSQL connection | `localhost:5432/jobtrail` |
+| `DB_URL` | Full JDBC URL, overrides the parts above | built from them |
+| `PORT` | HTTP port | `8080` |
+
+## API
+
+All `/api/**` routes except register and login need `Authorization: Bearer <token>`. Another user's resource id returns 404. Errors use RFC 7807 problem details.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/auth/register` | `{"email","password"}` (password 8-72 chars) returns a token |
+| POST | `/api/auth/login` | Same body; 401 on bad credentials |
+| GET | `/api/applications?status=APPLIED&page=0&size=20` | List, filter, paginate |
+| POST | `/api/applications` | Create |
+| GET / PUT / DELETE | `/api/applications/{id}` | Read, update, delete |
+| POST | `/api/postings/parse` | `{"text"}` returns company, title, location, skills and the parser used |
+| GET / PUT / DELETE | `/api/resume` | Read, save or delete your resume (one per user) |
+| POST | `/api/postings/match` | `{"text"}` returns `{score, matched, missing}` (422 if no resume is saved) |
+
+## Testing
+
+```bash
+mvn test                      # unit and API tests on in-memory H2 (no Docker)
+mvn -Ppostgres verify         # also runs the PostgreSQL 16 integration tests (needs Docker)
+cd frontend && npm ci && npm run build && npm test
+```
+
+- API tests use MockMvc; the LLM client is tested against `MockRestServiceServer`, so no network is needed.
+- The Postgres profile uses Testcontainers to replay the Flyway migrations (including upgrading data created before accounts existed) and to check the one-resume-per-user constraint and cascading deletes.
+- Frontend tests run in jsdom with mocked API responses, and include regression tests for React StrictMode behavior.
+- GitHub Actions runs the backend and frontend checks on every push and pull request.
+
+## Deployment (Render)
+
+`render.yaml` defines one Docker web service (API plus built frontend) and one PostgreSQL database.
 
 1. Push the repo to GitHub.
-2. In Render: New > Blueprint, select the repo, and apply. `JWT_SECRET` is generated for you; paste `ANTHROPIC_API_KEY` when prompted, or leave it empty for the keyword-fallback parser.
-3. Open the service URL once the health check passes.
+2. In Render choose **New > Blueprint**, select the repo and apply it.
+3. `JWT_SECRET` is generated for you. Enter `ANTHROPIC_API_KEY` when prompted, or leave it empty for the keyword parser.
+4. Open the service URL once `/actuator/health` reports `UP`.
 
-The database connection comes from `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD`. Check Render's current free-tier limits (cold starts, database retention) before sharing the link.
+Check Render's current free-tier limits (cold starts, database retention) before relying on a deployment.
 
 ## Design decisions
 
-- **Match score is deterministic and explainable.** The parser extracts the posting's skills; the score is the share of those skills that appear in your resume. The resume is compared on the server and is not sent to the LLM. It does not understand synonyms.
-- **Parser behind an interface with fallback.** Parsing never fails a request because the LLM is down or unconfigured; the response's `source` field says which path was used.
-- **Flyway + `ddl-auto: validate`.** The schema is versioned in SQL and Hibernate only verifies it.
-- **Stateless JWT (HS256) via Spring Security's resource server.** No sessions, so CSRF is disabled; passwords are BCrypt-hashed; unknown-email logins take the same time as wrong-password ones.
-- **DTO records, not entities, on the API.** Entities don't leak into the contract.
-- **Tests** use MockMvc for the API and `MockRestServiceServer` for the LLM client. CI runs the PostgreSQL profile with Testcontainers. It repeats the resume API tests, verifies Flyway migrations V1–V3 with legacy data, and checks uniqueness and cascading deletes.
+- **Parser behind an interface with a fallback.** A request never fails because the LLM is down or unconfigured; the response's `source` field says which parser ran.
+- **The resume never leaves the server.** Only the posting text goes through the parser (and the LLM, when enabled). The match is computed locally.
+- **A deterministic, explainable score.** It is the share of the posting's skills found in the resume text, with matched and missing skills listed. It is easy to reason about and test, at the cost of not understanding synonyms.
+- **Flyway with `ddl-auto: validate`.** The schema is versioned in SQL and Hibernate only verifies it.
+- **Stateless JWT.** No server sessions, so CSRF protection is not needed; passwords are BCrypt-hashed, and logins for unknown emails take the same time as wrong passwords.
+- **DTO records on the API, not entities,** so the persistence model doesn't leak into the contract.
+- **One deployable.** The frontend is built in the Docker image and served by Spring Boot.
+
+## Known limitations
+
+- Skill matching is whole-word and case-insensitive. "Postgres" does not match "PostgreSQL", and without an API key only a fixed list of common skills is recognized.
+- The match score is not stored on a card; it is shown while you review a posting.
+- No rate limiting, email verification or password reset.
+- The free hosting tier sleeps when idle.
 
 ## Roadmap
 
 - [x] Authentication (Spring Security + JWT) and per-user data
-- [x] React frontend (kanban board by status)
+- [x] React kanban frontend
 - [x] Resume-to-posting match score
-- [x] Testcontainers for Postgres-specific tests
-- [ ] Deploy (Fly.io / Render) with a live demo link
+- [x] PostgreSQL integration tests with Testcontainers
+- [x] Deployed with a live demo
+- [ ] Synonym-aware skill matching
+- [ ] Store the match score and posting text on each application
+- [ ] Rate limiting on auth and parsing endpoints
+- [ ] End-to-end browser tests (Playwright)
+
+## License
+
+Add a license before making this repository public (for example MIT).
