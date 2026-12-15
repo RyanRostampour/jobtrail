@@ -146,4 +146,4 @@ Check Render's current free-tier limits (cold starts, database retention) before
 
 ## License
 
-Add a license before making this repository public (for example MIT).
+[MIT](LICENSE) © 2026 Ryan Rostampour
