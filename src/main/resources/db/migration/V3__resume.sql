@@ -1,0 +1,6 @@
+CREATE TABLE resume (
+    id         BIGSERIAL PRIMARY KEY,
+    user_id    BIGINT NOT NULL UNIQUE REFERENCES app_user (id) ON DELETE CASCADE,
+    content    VARCHAR(20000) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);

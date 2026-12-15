@@ -1,0 +1,30 @@
+:root { --bg:#f5f6f8; --card:#fff; --text:#1c2230; --muted:#6b7385; --accent:#2f5bea; --danger:#c0392b; --line:#dde1e8; font-family: system-ui, sans-serif; color: var(--text); }
+@media (prefers-color-scheme: dark) { :root { --bg:#14171f; --card:#1d222d; --text:#e8ebf2; --muted:#98a1b5; --line:#2e3545; --accent:#6c8cff; --danger:#ff7a6b; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); }
+main { max-width: 1400px; margin: 0 auto; padding: 1rem; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1, h2, h3 { margin: .25rem 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .75rem; }
+.muted { color: var(--muted); font-size: .85rem; }
+.error { color: var(--danger); }
+.row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+label { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--muted); }
+input, textarea, select { font: inherit; padding: .4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+button { font: inherit; padding: .45rem .8rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.link { background: none; color: var(--accent); padding: .2rem; }
+button.danger { color: var(--danger); }
+.auth { max-width: 360px; margin: 10vh auto; display: flex; flex-direction: column; gap: .75rem; }
+.add { display: flex; flex-direction: column; gap: .6rem; margin: 1rem 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .6rem; }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: .75rem; overflow-x: auto; padding-bottom: 1rem; }
+.column { background: color-mix(in srgb, var(--line) 35%, transparent); border-radius: 10px; padding: .5rem; min-height: 200px; display: flex; flex-direction: column; gap: .5rem; }
+.column.over { outline: 2px dashed var(--accent); }
+.count { color: var(--muted); font-weight: normal; font-size: .85rem; }
+.item { display: flex; flex-direction: column; gap: .25rem; cursor: grab; }
+.notes { overflow-wrap: anywhere; }
+.resume { margin-top: 1rem; display: flex; flex-direction: column; gap: .5rem; }
+.resume summary { cursor: pointer; font-weight: 600; }
+.resume textarea { width: 100%; margin: .5rem 0; }
+.match { display: flex; flex-direction: column; gap: .15rem; padding: .5rem; border-left: 3px solid var(--accent); background: var(--bg); border-radius: 6px; }
