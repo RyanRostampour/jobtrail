@@ -79,32 +79,39 @@ export default function AddForm({ onAdd, hasResume, resumeRevision }: Props) {
   }
 
   return (
-    <form className="card add" onSubmit={submit}>
-      <h2>Add application</h2>
-      <textarea
-        placeholder="Paste a job posting here, then press Parse…"
-        value={posting}
-        onChange={(e) => setPosting(e.target.value)}
-        rows={5}
-        maxLength={20000}
-      />
-      <div className="row">
-        <button type="button" onClick={parse} disabled={busy || !posting.trim()}>Parse posting</button>
-        {source && <span className="muted">Parsed by {source === "llm" ? "AI" : "keyword fallback"}. Check before saving.</span>}
+    <form className="add" onSubmit={submit}>
+      <div className="intake">
+        <h2>Add application</h2>
+        <textarea
+          aria-label="Job posting"
+          placeholder="Paste a job posting here, then press Parse…"
+          value={posting}
+          onChange={(e) => setPosting(e.target.value)}
+          rows={6}
+          maxLength={20000}
+        />
+        <div className="row">
+          <button type="button" className="secondary" onClick={parse} disabled={busy || !posting.trim()}>Parse posting</button>
+          {source && <span className="muted">Parsed by {source === "llm" ? "AI" : "keyword fallback"}. Check before saving.</span>}
+        </div>
+        {matchResult && <MatchSummary result={matchResult} />}
+        {!hasResume && posting.trim() !== "" && (
+          <p className="muted">Save a resume to see how well this posting matches you.</p>
+        )}
       </div>
-      {matchResult && <MatchSummary result={matchResult} />}
-      {!hasResume && posting.trim() !== "" && (
-        <p className="muted">Save a resume (above) to see how well this posting matches you.</p>
-      )}
-      <div className="grid">
-        <label>Company<input value={fields.company} onChange={set("company")} required maxLength={255} /></label>
-        <label>Title<input value={fields.title} onChange={set("title")} required maxLength={255} /></label>
-        <label>Location<input value={fields.location} onChange={set("location")} maxLength={255} /></label>
-        <label>URL<input type="url" value={fields.url} onChange={set("url")} maxLength={1000} /></label>
+      <div className="details">
+        <div className="grid">
+          <label>Company<input value={fields.company} onChange={set("company")} required maxLength={255} /></label>
+          <label>Title<input value={fields.title} onChange={set("title")} required maxLength={255} /></label>
+          <label>Location<input value={fields.location} onChange={set("location")} maxLength={255} /></label>
+          <label>URL<input type="url" value={fields.url} onChange={set("url")} maxLength={1000} /></label>
+        </div>
+        <label>Notes<textarea value={fields.notes} onChange={set("notes")} rows={2} maxLength={4000} /></label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="row end">
+          <button type="submit" disabled={busy}>Add to wishlist</button>
+        </div>
       </div>
-      <label>Notes<textarea value={fields.notes} onChange={set("notes")} rows={2} maxLength={4000} /></label>
-      {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" disabled={busy}>Add to wishlist</button>
     </form>
   );
 }

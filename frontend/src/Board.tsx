@@ -19,6 +19,7 @@ export default function Board({ items, onMove, onDelete }: Props) {
         return (
           <section
             key={status}
+            data-status={status}
             className={`column${overColumn === status ? " over" : ""}`}
             onDragOver={(e) => {
               e.preventDefault();

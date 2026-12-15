@@ -56,8 +56,8 @@ export default function App() {
   }
 
   return (
-    <main>
-      <header>
+    <main className="app">
+      <header className="topbar">
         <h1>JobTrail</h1>
         <button type="button" className="link" onClick={logout}>Sign out</button>
       </header>
