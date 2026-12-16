@@ -20,6 +20,9 @@ export default function AddForm({ onAdd, hasResume, resumeRevision }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // The posting text the current score was computed for; a score is only saved with the text it belongs to.
+  const scoredText = useRef<string | null>(null);
+
   const hasResumeRef = useRef(hasResume);
   hasResumeRef.current = hasResume;
 
@@ -38,6 +41,7 @@ export default function AddForm({ onAdd, hasResume, resumeRevision }: Props) {
         hasResume ? match.score(posting) : Promise.resolve(null),
       ]);
       setMatchResult(hasResumeRef.current ? m : null); // resume may have been deleted while parsing
+      scoredText.current = hasResumeRef.current && m ? posting : null;
       setFields((f) => ({
         ...f,
         company: p.company ?? f.company,
@@ -66,11 +70,14 @@ export default function AddForm({ onAdd, hasResume, resumeRevision }: Props) {
         notes: fields.notes.trim() || null,
         status: "WISHLIST",
         appliedOn: null,
+        postingText: posting.trim() || null,
+        matchScore: scoredText.current === posting ? (matchResult?.score ?? null) : null,
       });
       setFields(empty);
       setPosting("");
       setSource(null);
       setMatchResult(null);
+      scoredText.current = null;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save");
     } finally {

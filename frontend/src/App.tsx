@@ -36,7 +36,11 @@ export default function App() {
     const previous = items;
     setItems((prev) => prev.map((a) => (a.id === app.id ? { ...a, status } : a))); // optimistic
     try {
-      const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = { ...app, status };
+      // Only the editable fields go back. Omitting the posting snapshot and score keeps the stored ones.
+      const { id: _id, createdAt: _c, updatedAt: _u, hasPosting: _h, postingText: _p, matchScore: _m, ...rest } = {
+        ...app,
+        status,
+      };
       const saved = await applications.update(app.id, rest);
       setItems((prev) => prev.map((a) => (a.id === saved.id ? saved : a)));
     } catch (e) {

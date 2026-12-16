@@ -25,6 +25,12 @@ public class JobApplication {
 
     private LocalDate appliedOn;
 
+    @Column(name = "posting_text", length = 20000)
+    private String postingText;
+
+    @Column(name = "match_score")
+    private Integer matchScore;
+
     @Column(name = "user_id")
     private Long ownerId;
 
@@ -49,6 +55,10 @@ public class JobApplication {
     public void setStatus(Status status) { this.status = status; }
     public LocalDate getAppliedOn() { return appliedOn; }
     public void setAppliedOn(LocalDate appliedOn) { this.appliedOn = appliedOn; }
+    public String getPostingText() { return postingText; }
+    public void setPostingText(String postingText) { this.postingText = postingText; }
+    public Integer getMatchScore() { return matchScore; }
+    public void setMatchScore(Integer matchScore) { this.matchScore = matchScore; }
     public Long getOwnerId() { return ownerId; }
     public void setOwnerId(Long ownerId) { this.ownerId = ownerId; }
     public Instant getCreatedAt() { return createdAt; }

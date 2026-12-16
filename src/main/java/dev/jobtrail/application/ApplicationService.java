@@ -26,7 +26,7 @@ public class ApplicationService {
 
     @Transactional(readOnly = true)
     public ApplicationResponse get(Long ownerId, Long id) {
-        return ApplicationResponse.from(find(ownerId, id));
+        return ApplicationResponse.detail(find(ownerId, id));
     }
 
     public ApplicationResponse create(Long ownerId, ApplicationRequest req) {
@@ -61,5 +61,9 @@ public class ApplicationService {
         a.setNotes(req.notes());
         if (req.status() != null) a.setStatus(req.status());
         a.setAppliedOn(req.appliedOn());
+        // The posting snapshot and score are optional on every call, so a plain status change from the board
+        // (which does not resend them) never wipes what was stored when the application was created.
+        if (req.postingText() != null) a.setPostingText(req.postingText().isBlank() ? null : req.postingText());
+        if (req.matchScore() != null) a.setMatchScore(req.matchScore());
     }
 }
