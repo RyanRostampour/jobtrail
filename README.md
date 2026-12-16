@@ -101,6 +101,7 @@ All `/api/**` routes except register and login need `Authorization: Bearer <toke
 | POST | `/api/postings/parse` | `{"text"}` returns company, title, location, skills and the parser used |
 | GET / PUT / DELETE | `/api/resume` | Read, save or delete your resume (one per user) |
 | POST | `/api/resume/extract` | Multipart upload (`file`, a PDF up to 2 MB) returns `{content}` with the extracted text. Nothing is saved; review it, then `PUT /api/resume`. 400 not a PDF or empty, 413 too large, 422 no text, unreadable or password-protected, too many pages (over 15) or over 20,000 characters |
+| DELETE | `/api/account` | Permanently deletes your account with all of its applications, stored postings and resume. Tokens for a deleted account get 401 |
 | POST | `/api/postings/match` | `{"text"}` returns `{score, matched, missing}` (422 if no resume is saved) |
 
 Login and register are limited per client address (10 per minute), and parse, match and PDF extract per signed-in user (20 per minute). Over the limit, the API returns 429 with a `Retry-After` header.
