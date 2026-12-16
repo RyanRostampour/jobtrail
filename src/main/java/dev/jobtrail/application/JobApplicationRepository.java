@@ -10,4 +10,5 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     Page<JobApplication> findByOwnerId(Long ownerId, Pageable pageable);
     Page<JobApplication> findByOwnerIdAndStatus(Long ownerId, Status status, Pageable pageable);
     Optional<JobApplication> findByIdAndOwnerId(Long id, Long ownerId);
+    long deleteByOwnerId(Long ownerId);
 }

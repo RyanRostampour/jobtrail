@@ -57,6 +57,8 @@ button.secondary { background: transparent; color: var(--accent); }
 button:disabled { opacity: .45; cursor: not-allowed; }
 button.link { background: none; border: 0; padding: 2px 0; color: var(--accent); font-weight: 500; }
 button.link:hover { text-decoration: underline; }
+button.link.danger { color: var(--danger, #e07a7a); }
+.topbar-actions { display: flex; gap: 18px; align-items: center; }
 button.danger { color: var(--danger); }
 a { color: var(--accent); }
 

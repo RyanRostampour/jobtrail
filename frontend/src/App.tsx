@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { applications, getToken, setToken, setUnauthorizedHandler } from "./api";
+import { account, applications, getToken, setToken, setUnauthorizedHandler } from "./api";
 import AddForm from "./AddForm";
 import AuthForm from "./AuthForm";
 import Board from "./Board";
@@ -49,6 +49,22 @@ export default function App() {
     }
   }
 
+  async function deleteAccount() {
+    if (
+      !window.confirm(
+        "Delete your account? This permanently removes your applications, saved postings and résumé. It cannot be undone.",
+      )
+    ) {
+      return;
+    }
+    try {
+      await account.remove();
+      logout();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete the account");
+    }
+  }
+
   async function remove(app: Application) {
     if (!window.confirm(`Delete "${app.title}" at ${app.company}?`)) return;
     try {
@@ -63,7 +79,10 @@ export default function App() {
     <main className="app">
       <header className="topbar">
         <h1>JobTrail</h1>
-        <button type="button" className="link" onClick={logout}>Sign out</button>
+        <div className="topbar-actions">
+          <button type="button" className="link danger" onClick={deleteAccount}>Delete account</button>
+          <button type="button" className="link" onClick={logout}>Sign out</button>
+        </div>
       </header>
       {error && (
         <p className="error" role="alert">
