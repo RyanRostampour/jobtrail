@@ -44,6 +44,21 @@ export default function ResumePanel({ onChange }: { onChange: (hasResume: boolea
     }
   }
 
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { content } = await resume.extract(file);
+      edited.current = true; // the extracted text is now the user's to review, so a late initial load must not replace it
+      setText(content);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not read the PDF");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function remove() {
     if (!window.confirm("Delete your saved resume?")) return;
     setBusy(true);
@@ -68,6 +83,7 @@ export default function ResumePanel({ onChange }: { onChange: (hasResume: boolea
       </summary>
       <p className="muted">
         Used to score how well a posting matches you. It stays on the server and is never sent to the AI parser.
+        Upload a PDF to fill in the text, check it, then save. The PDF itself isn't kept.
       </p>
       <textarea
         aria-label="Resume text"
@@ -83,6 +99,18 @@ export default function ResumePanel({ onChange }: { onChange: (hasResume: boolea
       {error && <p className="error" role="alert">{error}</p>}
       <div className="row">
         <button type="button" onClick={save} disabled={busy || !text.trim() || text === saved}>Save resume</button>
+        <label className={`filebutton${busy ? " disabled" : ""}`}>
+          Upload PDF
+          <input
+            type="file"
+            accept="application/pdf,.pdf"
+            disabled={busy}
+            onChange={(e) => {
+              void upload(e.target.files?.[0]);
+              e.target.value = ""; // allow choosing the same file again
+            }}
+          />
+        </label>
         {saved !== null && (
           <button type="button" className="link danger" onClick={remove} disabled={busy}>Delete</button>
         )}

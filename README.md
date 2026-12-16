@@ -11,7 +11,7 @@ A job application tracker with an AI-assisted posting parser and a resume match 
 
 - **Kanban board** by status (Wishlist, Applied, Screen, Interview, Offer, Rejected, Withdrawn). Drag a card, or use its status menu from the keyboard or a touch screen.
 - **Posting parser.** Paste a posting and get structured fields. It uses an LLM when an API key is configured and an offline keyword fallback otherwise, so parsing keeps working if the LLM is unavailable.
-- **Resume match score.** Save your resume once; each parsed posting shows the share of its skills your resume mentions, plus which skills matched and which are missing.
+- **Resume match score.** Upload your resume as a PDF (or paste the text) and save it once; each parsed posting shows the share of its skills your resume mentions, plus which skills matched and which are missing.
 - **Accounts and privacy.** Email and password sign-up with JWT sessions. Every user sees only their own data.
 - **Production basics:** versioned database migrations, input validation, RFC 7807 error responses, health checks, OpenAPI docs, CI, and a one-file deploy blueprint.
 
@@ -89,6 +89,7 @@ All `/api/**` routes except register and login need `Authorization: Bearer <toke
 | GET / PUT / DELETE | `/api/applications/{id}` | Read, update, delete |
 | POST | `/api/postings/parse` | `{"text"}` returns company, title, location, skills and the parser used |
 | GET / PUT / DELETE | `/api/resume` | Read, save or delete your resume (one per user) |
+| POST | `/api/resume/extract` | Multipart upload (`file`, a PDF up to 2 MB) returns `{content}` with the extracted text. Nothing is saved; review it, then `PUT /api/resume`. 400 not a PDF or empty, 413 too large, 422 no text, unreadable or password-protected, too many pages (over 15) or over 20,000 characters |
 | POST | `/api/postings/match` | `{"text"}` returns `{score, matched, missing}` (422 if no resume is saved) |
 
 ## Testing
@@ -127,6 +128,7 @@ Check Render's current free-tier limits (cold starts, database retention) before
 
 ## Known limitations
 
+- PDF upload reads text only, with no OCR, so scanned or image-only PDFs need their text pasted. Word files are not supported. The PDF is processed in memory and discarded; only the text you save is stored.
 - Skill matching is whole-word and case-insensitive. "Postgres" does not match "PostgreSQL", and without an API key only a fixed list of common skills is recognized.
 - The match score is not stored on a card; it is shown while you review a posting.
 - No rate limiting, email verification or password reset.

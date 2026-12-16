@@ -24,7 +24,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(path, {
     ...init,
     headers: {
-      "Content-Type": "application/json",
+      // For FormData the browser must set the multipart Content-Type (with its boundary) itself.
+      ...(init.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init.headers,
     },
@@ -72,6 +73,12 @@ export const resume = {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
+  },
+  /** Extracts text from a PDF for the user to review; nothing is saved by this call. */
+  extract: (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<{ content: string }>("/api/resume/extract", { method: "POST", body });
   },
   save: (content: string) => request<Resume>("/api/resume", { method: "PUT", body: JSON.stringify({ content }) }),
   remove: () => request<void>("/api/resume", { method: "DELETE" }),
