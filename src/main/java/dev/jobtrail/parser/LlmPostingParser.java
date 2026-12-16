@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +61,14 @@ public class LlmPostingParser implements PostingParser {
             }
             return new ParsedPosting(company, title, location, skills, "llm");
         } catch (Exception e) {
-            log.warn("LLM parsing failed, using heuristic fallback: {}", e.toString());
+            // Exception messages and response bodies may echo the posting.
+            String type = e.getClass().getSimpleName();
+            if (e instanceof RestClientResponseException upstream) {
+                log.warn("LLM parsing failed ({}, HTTP {}), using heuristic fallback",
+                        type, upstream.getStatusCode().value());
+            } else {
+                log.warn("LLM parsing failed ({}), using heuristic fallback", type);
+            }
             return fallback.parse(text);
         }
     }
