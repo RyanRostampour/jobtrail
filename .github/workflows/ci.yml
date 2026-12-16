@@ -16,6 +16,19 @@ jobs:
           java-version: '21'
           cache: maven
       - run: mvn --batch-mode --no-transfer-progress -Ppostgres verify
+      - name: Build and test PDF extraction in the production image
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          trap 'docker compose down --volumes' EXIT
+          docker compose up --build --detach
+          curl --fail --silent --show-error --retry 20 --retry-delay 3 --retry-all-errors \
+            http://127.0.0.1:8080/actuator/health
+          mvn --batch-mode --no-transfer-progress -Dtest=DockerPdfSmoke test
+          docker compose logs app > "$RUNNER_TEMP/jobtrail-app.log"
+          if grep -E 'JobTrail (PDF marker 4917|metadata marker 6382)' "$RUNNER_TEMP/jobtrail-app.log" > /dev/null; then
+            echo "Upload marker found in container logs"
+            exit 1
+          fi
 
   frontend:
     runs-on: ubuntu-latest

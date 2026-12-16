@@ -100,10 +100,10 @@ mvn -Ppostgres verify         # also runs the PostgreSQL 16 integration tests (n
 cd frontend && npm ci && npm run build && npm test
 ```
 
-- API tests use MockMvc; the LLM client is tested against `MockRestServiceServer`, so no network is needed.
+- Most API tests use MockMvc. PDF upload tests generate documents with PDFBox and send multipart requests to embedded Tomcat on a random port to exercise the actual size limits. The LLM client uses `MockRestServiceServer`.
 - The Postgres profile uses Testcontainers to replay the Flyway migrations (including upgrading data created before accounts existed) and to check the one-resume-per-user constraint and cascading deletes.
 - Frontend tests run in jsdom with mocked API responses, and include regression tests for React StrictMode behavior.
-- GitHub Actions runs the backend and frontend checks on every push and pull request.
+- GitHub Actions also builds the Docker image and runs `mvn -Dtest=DockerPdfSmoke test` against a disposable Compose stack on port 8080. This creates test accounts and sample resumes, so only run it against a test database.
 
 ## Deployment (Render)
 

@@ -1,5 +1,13 @@
 server:
   port: ${PORT:8080}
+  tomcat:
+    # Limit how much unread data Tomcat discards after rejecting a request.
+    max-swallow-size: 10MB
+logging:
+  level:
+    # Parser diagnostics can contain fragments of the uploaded document.
+    org.apache.pdfbox: "OFF"
+    org.apache.fontbox: "OFF"
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:jobtrail}}
@@ -9,6 +17,8 @@ spring:
     multipart:
       max-file-size: 2MB
       max-request-size: 3MB
+      # Keep even partially received, oversized parts in memory until rejection.
+      file-size-threshold: 3MB
   jpa:
     hibernate:
       ddl-auto: validate
