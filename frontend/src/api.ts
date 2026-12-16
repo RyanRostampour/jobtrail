@@ -52,6 +52,7 @@ export const auth = {
 
 export const applications = {
   list: async () => (await request<{ content: Application[] }>("/api/applications?size=200")).content,
+  get: (id: number) => request<Application>(`/api/applications/${id}`),
   create: (body: ApplicationInput) =>
     request<Application>("/api/applications", { method: "POST", body: JSON.stringify(body) }),
   update: (id: number, body: ApplicationInput) =>

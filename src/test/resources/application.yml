@@ -12,3 +12,6 @@ jobtrail:
     token-ttl: 1h
   llm:
     api-key: ""
+  rate-limit:
+    # Tests make many requests from one address; the limiter has its own tests that switch it on.
+    enabled: false

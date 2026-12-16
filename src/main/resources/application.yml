@@ -1,5 +1,7 @@
 server:
   port: ${PORT:8080}
+  # Behind Render's proxy, use X-Forwarded-For so each client gets its own rate-limit bucket.
+  forward-headers-strategy: native
   tomcat:
     # Limit how much unread data Tomcat discards after rejecting a request.
     max-swallow-size: 10MB
@@ -37,3 +39,10 @@ jobtrail:
     api-key: ${ANTHROPIC_API_KEY:}
     model: ${JOBTRAIL_LLM_MODEL:claude-sonnet-4-5}
     base-url: https://api.anthropic.com
+  rate-limit:
+    enabled: true
+    window: 1m
+    # Login and register attempts per client address per window.
+    auth-requests: 10
+    # Parse, match and PDF-upload requests per signed-in user per window.
+    heavy-requests: 20
