@@ -32,8 +32,9 @@ management:
         include: health,info,metrics
 jobtrail:
   security:
-    # HS256 key: must be at least 32 bytes. Override with JWT_SECRET outside local development.
-    jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-please-32b!}
+    # HS256 signing key, at least 32 bytes. Deliberately has no default: the app refuses to start without JWT_SECRET,
+    # so a publicly known key can never end up protecting a real deployment.
+    jwt-secret: ${JWT_SECRET:}
     token-ttl: 12h
   llm:
     api-key: ${ANTHROPIC_API_KEY:}

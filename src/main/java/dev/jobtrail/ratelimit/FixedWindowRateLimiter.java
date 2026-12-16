@@ -51,8 +51,4 @@ public final class FixedWindowRateLimiter {
         }
         return Math.max(1, (updated.endsAtMillis() - now + 999) / 1000);
     }
-
-    int trackedKeys() {
-        return windows.size();
-    }
 }
