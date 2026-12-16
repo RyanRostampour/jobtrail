@@ -116,3 +116,9 @@ a { color: var(--accent); }
 .filebutton.disabled { opacity: .45; cursor: not-allowed; }
 .filebutton input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
 .filebutton:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Match score recorded on a card, and the saved posting it was scored against */
+.badge { align-self: flex-start; padding: 1px 7px; border: 1px solid var(--accent); border-radius: 3px; color: var(--accent); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.posting { margin-top: 6px; font-size: .8rem; }
+.posting summary { cursor: pointer; color: var(--accent); }
+.posting pre { margin: 6px 0 0; max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .78rem; color: var(--muted); cursor: text; }

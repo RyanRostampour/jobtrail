@@ -10,12 +10,22 @@ export interface Application {
   notes: string | null;
   status: Status;
   appliedOn: string | null;
+  /** Match score (0-100) recorded when the application was saved, if it was scored. */
+  matchScore?: number | null;
+  /** True when the posting text is stored; fetch it with applications.get. */
+  hasPosting?: boolean;
+  /** Only present on a single-application fetch, not in lists. */
+  postingText?: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 /** Body for create/update (PUT replaces all fields). */
-export type ApplicationInput = Pick<Application, "company" | "title" | "location" | "url" | "notes" | "status" | "appliedOn">;
+export type ApplicationInput = Pick<Application, "company" | "title" | "location" | "url" | "notes" | "status" | "appliedOn"> & {
+  /** Optional on every call: leaving these out keeps whatever is stored. */
+  postingText?: string | null;
+  matchScore?: number | null;
+};
 
 export interface ParsedPosting {
   company: string | null;
