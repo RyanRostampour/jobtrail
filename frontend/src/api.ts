@@ -89,3 +89,8 @@ export const match = {
   score: (text: string) =>
     request<MatchResult>("/api/postings/match", { method: "POST", body: JSON.stringify({ text }) }),
 };
+
+export const account = {
+  /** Permanently deletes the signed-in account and all of its data. */
+  remove: () => request<void>("/api/account", { method: "DELETE" }),
+};

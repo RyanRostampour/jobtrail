@@ -63,4 +63,24 @@ class AuthApiTest {
     void missingTokenReturnsUnauthorized() throws Exception {
         mvc.perform(get("/api/applications")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void tokenIsRejectedOnceTheAccountIsDeleted() throws Exception {
+        String response = authenticate("register", PASSWORD)
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String bearer = "Bearer " + mapper.readTree(response).get("token").asText();
+
+        mvc.perform(get("/api/applications").header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isOk());
+        mvc.perform(delete("/api/account").header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/applications").header(HttpHeaders.AUTHORIZATION, bearer)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/applications").header(HttpHeaders.AUTHORIZATION, bearer)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"company\":\"Acme\",\"title\":\"Engineer\"}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/resume").header(HttpHeaders.AUTHORIZATION, bearer)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"Java\"}"))
+                .andExpect(status().isUnauthorized());
+    }
 }
