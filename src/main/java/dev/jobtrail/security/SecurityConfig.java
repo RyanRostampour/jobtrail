@@ -50,7 +50,7 @@ class SecurityConfig {
     SecretKey jwtSigningKey(JwtProperties props) {
         byte[] bytes = props.jwtSecret() == null ? new byte[0] : props.jwtSecret().getBytes(StandardCharsets.UTF_8);
         if (bytes.length < 32) {
-            throw new IllegalStateException("jobtrail.security.jwt-secret must be at least 32 bytes for HS256");
+            throw new IllegalStateException("jobtrail.security.jwt-secret must be at least 32 bytes for HS256; set the JWT_SECRET environment variable");
         }
         return new SecretKeySpec(bytes, "HmacSHA256");
     }

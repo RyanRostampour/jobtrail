@@ -13,7 +13,7 @@ A job application tracker with an AI-assisted posting parser and a resume match 
 - **Posting parser.** Paste a posting and get structured fields. It uses an LLM when an API key is configured and an offline keyword fallback otherwise, so parsing keeps working if the LLM is unavailable.
 - **Resume match score.** Upload your resume as a PDF (or paste the text) and save it once; each parsed posting shows the share of its skills your resume mentions, plus which skills matched and which are missing. Common synonyms count (Postgres for PostgreSQL, K8s for Kubernetes). The score and the posting are saved on the card when you add the application.
 - **Accounts and privacy.** Email and password sign-up with JWT sessions. Every user sees only their own data.
-- **Production basics:** versioned database migrations, input validation, RFC 7807 error responses, health checks, OpenAPI docs, CI, and a one-file deploy blueprint.
+- **Production basics:** versioned database migrations, input validation, RFC 7807 problem-detail errors, health checks, OpenAPI docs, CI, and a one-file deploy blueprint.
 
 ![Match score](docs/screenshots/match-score.png)
 
@@ -62,6 +62,13 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
+Running the API without Docker (needs a PostgreSQL on `localhost:5432`, for example `docker compose up db`):
+
+```bash
+export JWT_SECRET="$(openssl rand -hex 32)"
+mvn spring-boot:run
+```
+
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - Health: http://localhost:8080/actuator/health
 
@@ -69,18 +76,20 @@ npm run dev        # http://localhost:5173
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `JWT_SECRET` | HS256 signing key, at least 32 bytes. **Set your own outside local development.** | dev-only value |
+| `JWT_SECRET` | HS256 signing key, at least 32 bytes. **Required:** the app refuses to start without it. | none |
 | `ANTHROPIC_API_KEY` | Enables LLM parsing; leave empty to use the keyword fallback | empty |
 | `JOBTRAIL_LLM_MODEL` | Model used for parsing | see `application.yml` |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | PostgreSQL connection | `localhost:5432/jobtrail` |
 | `DB_URL` | Full JDBC URL, overrides the parts above | built from them |
 | `PORT` | HTTP port | `8080` |
 
+When you run with `docker compose`, only `JWT_SECRET` and `ANTHROPIC_API_KEY` are passed through (the database settings are wired inside the compose file). To change `JOBTRAIL_LLM_MODEL`, `PORT` or the rate limits there, add them to the `app` service's `environment`. The table applies directly when you run the jar or `mvn spring-boot:run`.
+
 Rate limits live under `jobtrail.rate-limit` in `application.yml` (`enabled`, `window`, `auth-requests`, `heavy-requests`).
 
 ## API
 
-All `/api/**` routes except register and login need `Authorization: Bearer <token>`. Another user's resource id returns 404. Errors use RFC 7807 problem details.
+All `/api/**` routes except register and login need `Authorization: Bearer <token>`. Another user's resource id returns 404. Validation, not-found, upload and rate-limit errors use RFC 7807 problem details. A missing or invalid token returns an empty 401, and scoring a posting before saving a resume returns a plain Spring error body with 422.
 
 | Method | Path | Purpose |
 |---|---|---|
